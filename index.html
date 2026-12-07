@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vi Vu Hải Dương</title>
+  <meta name="description" content="Khám phá quán ăn, trà sữa, cà phê, cây xăng và trạm sạc xe điện tại Hải Dương. Bấm địa chỉ mở thẳng Google Maps." />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Be Vietnam Pro"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body class="bg-white text-black font-sans antialiased min-h-screen selection:bg-black selection:text-white">
+
+  <!-- STICKY THREADS-STYLE HEADER -->
+  <header class="sticky top-0 bg-white/90 backdrop-blur-md border-b border-neutral-200/80 z-30">
+    <div class="max-w-2xl mx-auto px-4 pt-3 pb-2.5 space-y-2.5">
+      <!-- Top Row: Brand + Area + GPS -->
+      <div class="flex items-center justify-between gap-2">
+        <button id="btnResetHome" class="flex items-center gap-2 text-left group">
+          <div class="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center transition group-hover:scale-95">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-bold text-[15px] tracking-tight text-black leading-none">Vi Vu Hải Dương</h1>
+            <p class="text-[11px] text-neutral-400 mt-0.5">Hải Dương cũ · TP. Hải Phòng</p>
+          </div>
+        </button>
+
+        <div class="flex items-center gap-1.5">
+          <select id="areaFilter" class="bg-neutral-100 hover:bg-neutral-200/70 rounded-full px-3 py-1.5 text-xs font-medium text-neutral-800 outline-none cursor-pointer transition">
+            <option value="all">Toàn Hải Dương</option>
+            <option value="TP. Hải Dương">TP. Hải Dương</option>
+            <option value="Chí Linh">Chí Linh</option>
+            <option value="Kinh Môn">Kinh Môn</option>
+            <option value="Cẩm Giàng">Cẩm Giàng</option>
+            <option value="Nam Sách">Nam Sách</option>
+            <option value="Gia Lộc">Gia Lộc</option>
+            <option value="Tứ Kỳ">Tứ Kỳ</option>
+            <option value="Thanh Hà">Thanh Hà</option>
+            <option value="Kim Thành">Kim Thành</option>
+            <option value="Bình Giang">Bình Giang</option>
+            <option value="Ninh Giang">Ninh Giang</option>
+            <option value="Thanh Miện">Thanh Miện</option>
+          </select>
+
+          <button id="btnLocateMe" title="Sắp xếp gần vị trí của tôi" class="h-8 px-3 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-semibold flex items-center gap-1.5 transition shrink-0">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
+            </svg>
+            <span class="hidden sm:inline">Gần tôi</span>
+          </button>
+
+          <button id="btnOpenContribute" title="Đóng góp địa điểm mới" class="w-8 h-8 rounded-full bg-black hover:bg-neutral-800 text-white flex items-center justify-center shrink-0 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="relative">
+        <svg class="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input
+          id="searchInput"
+          type="text"
+          autocomplete="off"
+          placeholder="Tìm quán ăn, cafe, bia, bi-a, rạp phim, karaoke, trạm sạc..."
+          class="w-full pl-10 pr-4 py-2 bg-neutral-100 hover:bg-neutral-200/60 focus:bg-white border border-transparent focus:border-neutral-300 rounded-full text-sm text-black placeholder:text-neutral-400 outline-none transition"
+        />
+      </div>
+
+      <!-- Minimal Category Tabs -->
+      <div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pt-0.5">
+        <div class="flex items-center gap-1.5" id="categoryTabs">
+          <button data-cat="all" class="cat-tab active px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap">
+            Tất cả
+          </button>
+          <button data-cat="food" class="cat-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap">
+            Ăn gì
+          </button>
+          <button data-cat="drink" class="cat-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap">
+            Uống gì
+          </button>
+          <button data-cat="entertainment" class="cat-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap">
+            Giải trí
+          </button>
+          <button data-cat="fuel_ev" class="cat-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap">
+            Cây xăng & Trạm sạc EV
+          </button>
+        </div>
+        <span id="resultCount" class="text-[11px] font-medium text-neutral-400 shrink-0">...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- SINGLE-COLUMN THREADS FEED -->
+  <main class="max-w-2xl mx-auto pb-28">
+    <div id="placesList" class="divide-y divide-neutral-100">
+      <!-- Rendered by JS -->
+    </div>
+  </main>
+
+  <!-- FLOATING CTA: HÔM NAY ĂN GÌ? -->
+  <button
+    id="btnWhatToEat"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-black hover:bg-neutral-800 active:scale-95 text-white font-semibold text-sm px-6 py-3 rounded-full shadow-lg shadow-black/20 flex items-center gap-2 transition"
+  >
+    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v3m0 12v3M3 12h3m12 0h3m-2.6-6.4-2.1 2.1m-6.6 6.6-2.1 2.1m0-10.8 2.1 2.1m6.6 6.6 2.1 2.1"/>
+    </svg>
+    <span>Hôm nay ăn gì?</span>
+  </button>
+
+  <!-- ==================== MODAL 1: CHI TIẾT ĐỊA ĐIỂM ==================== -->
+  <div id="detailModal" class="fixed inset-0 z-[1000] hidden items-end sm:items-center justify-center bg-black/40 backdrop-blur-[2px] p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg max-h-[90vh] rounded-t-3xl sm:rounded-3xl border border-neutral-200 shadow-2xl flex flex-col overflow-hidden animate-slideUp">
+      <div class="px-5 py-4 border-b border-neutral-100 flex items-start justify-between gap-3">
+        <div id="detailHeaderContent" class="min-w-0"></div>
+        <button id="closeDetailModal" class="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center text-neutral-600 shrink-0 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="detailBody" class="flex-1 overflow-y-auto p-5 space-y-5 custom-scroll"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: HÔM NAY ĂN GÌ? ==================== -->
+  <div id="eatModal" class="fixed inset-0 z-[1000] hidden items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md max-h-[90vh] rounded-t-3xl sm:rounded-3xl border border-neutral-200 shadow-2xl flex flex-col overflow-hidden animate-slideUp">
+      <div class="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
+        <div>
+          <h2 class="font-bold text-base text-black">Hôm nay ăn gì?</h2>
+          <p class="text-xs text-neutral-500">Gợi ý món theo thói quen của bạn</p>
+        </div>
+        <button id="closeEatModal" class="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center text-neutral-600 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="eatModalBody" class="flex-1 overflow-y-auto p-5 custom-scroll"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: BÁO SAI THÔNG TIN ==================== -->
+  <div id="reportModal" class="fixed inset-0 z-[1100] hidden items-center justify-center bg-black/65 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl border border-neutral-200 shadow-2xl overflow-hidden animate-slideUp">
+      <div class="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
+        <h3 class="font-bold text-sm text-black">Báo cập nhật dữ liệu</h3>
+        <button id="closeReportModal" class="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center text-neutral-600">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="reportForm" class="p-5 space-y-3.5">
+        <input type="hidden" id="reportPlaceId" />
+        <p id="reportPlaceName" class="text-xs font-semibold text-neutral-500"></p>
+        <div class="space-y-1.5 text-sm">
+          <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-neutral-200 hover:bg-neutral-50 cursor-pointer">
+            <input type="radio" name="report_type" value="closed" checked class="accent-black" />
+            <span class="text-xs font-medium text-neutral-800">Quán đã đóng cửa / ngừng hoạt động</span>
+          </label>
+          <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-neutral-200 hover:bg-neutral-50 cursor-pointer">
+            <input type="radio" name="report_type" value="wrong_address" class="accent-black" />
+            <span class="text-xs font-medium text-neutral-800">Sai địa chỉ hoặc vị trí</span>
+          </label>
+          <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-neutral-200 hover:bg-neutral-50 cursor-pointer">
+            <input type="radio" name="report_type" value="wrong_info" class="accent-black" />
+            <span class="text-xs font-medium text-neutral-800">Sai SĐT / Giờ mở cửa / Giá món</span>
+          </label>
+          <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-neutral-200 hover:bg-neutral-50 cursor-pointer">
+            <input type="radio" name="report_type" value="charger_broken" class="accent-black" />
+            <span class="text-xs font-medium text-neutral-800">Trạm sạc hỏng / Cây xăng tạm nghỉ</span>
+          </label>
+          <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-neutral-200 hover:bg-neutral-50 cursor-pointer">
+            <input type="radio" name="report_type" value="reopened" class="accent-black" />
+            <span class="text-xs font-medium text-neutral-800">Quán vẫn đang mở bình thường</span>
+          </label>
+        </div>
+        <textarea id="reportNote" rows="2" placeholder="Ghi chú thêm (không bắt buộc)..." class="w-full border border-neutral-200 rounded-xl p-2.5 text-xs outline-none focus:border-black transition"></textarea>
+        <button type="submit" class="w-full bg-black hover:bg-neutral-800 text-white font-semibold py-2.5 rounded-xl text-xs transition">
+          Gửi báo cáo
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: ĐÓNG GÓP ĐỊA ĐIỂM NHANH ==================== -->
+  <div id="contributeModal" class="fixed inset-0 z-[1100] hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px] p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-neutral-200 shadow-2xl overflow-hidden animate-slideUp">
+      <div class="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm text-black">Đóng góp địa điểm mới</h3>
+          <p class="text-[11px] text-neutral-500">Thêm quán ăn, cafe, giải trí, trạm sạc còn thiếu</p>
+        </div>
+        <button id="closeContributeModal" class="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center text-neutral-600">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="contributeForm" class="p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-black mb-1">Tên địa điểm *</label>
+          <input id="ctName" required placeholder="VD: Open Gaming - Lê Thanh Nghị" class="w-full bg-neutral-100 rounded-xl px-3 py-2 text-xs outline-none focus:bg-white focus:ring-1 focus:ring-black" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-black mb-1">Danh mục *</label>
+            <select id="ctCat" class="w-full bg-neutral-100 rounded-xl px-3 py-2 text-xs font-medium outline-none">
+              <option value="food">Ăn gì</option>
+              <option value="drink">Uống gì</option>
+              <option value="entertainment">Giải trí</option>
+              <option value="fuel_ev">Cây xăng & Trạm sạc EV</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-black mb-1">Khu vực</label>
+            <select id="ctArea" class="w-full bg-neutral-100 rounded-xl px-3 py-2 text-xs font-medium outline-none">
+              <option value="TP. Hải Dương">TP. Hải Dương</option>
+              <option value="Chí Linh">Chí Linh</option>
+              <option value="Kinh Môn">Kinh Môn</option>
+              <option value="Cẩm Giàng">Cẩm Giàng</option>
+              <option value="Nam Sách">Nam Sách</option>
+              <option value="Gia Lộc">Gia Lộc</option>
+              <option value="Tứ Kỳ">Tứ Kỳ</option>
+              <option value="Thanh Hà">Thanh Hà</option>
+              <option value="Kim Thành">Kim Thành</option>
+              <option value="Bình Giang">Bình Giang</option>
+              <option value="Ninh Giang">Ninh Giang</option>
+              <option value="Thanh Miện">Thanh Miện</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-black mb-1">Địa chỉ *</label>
+          <input id="ctAddress" required placeholder="Số nhà, đường, phường/xã, Hải Dương..." class="w-full bg-neutral-100 rounded-xl px-3 py-2 text-xs outline-none focus:bg-white focus:ring-1 focus:ring-black" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-black mb-1">Loại hình (tùy chọn)</label>
+            <input id="ctSub" placeholder="VD: Phòng game, Bi-a, Bia..." class="w-full bg-neutral-100 rounded-xl px-3 py-2 text-xs outline-none focus:bg-white focus:ring-1 focus:ring-black" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-black mb-1">SĐT (tùy chọn)</label>
+            <input id="ctPhone" placeholder="09xxxxxxxx" class="w-full bg-neutral-100 rounded-xl px-3 py-2 text-xs outline-none focus:bg-white focus:ring-1 focus:ring-black" />
+          </div>
+        </div>
+        <button type="submit" class="w-full bg-black hover:bg-neutral-800 text-white font-semibold py-2.5 rounded-xl text-xs transition mt-1">
+          Thêm vào Vi Vu Hải Dương
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MINIMAL TOAST -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[2000] hidden bg-black text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+  </html>
