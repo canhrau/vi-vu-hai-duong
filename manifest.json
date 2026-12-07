@@ -1,10 +1,18 @@
 {
   "name": "Vi Vu Hải Dương",
-  "short_name": "Vi Vu HD",
-  "description": "Tìm quán ăn, trà sữa, cà phê, cây xăng, trạm sạc EV & gợi ý Hôm nay ăn gì tại Hải Dương cũ (TP. Hải Phòng).",
+  "short_name": "Vi Vu 34",
+  "description": "Tìm quán ăn, trà sữa, cà phê, bia, giải trí, cây xăng, trạm sạc EV & gợi ý Hôm nay ăn gì tại Hải Dương.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#059669",
-  "lang": "vi"
+  "background_color": "#ffffff",
+  "theme_color": "#000000",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "./logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
 }
