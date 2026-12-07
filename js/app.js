@@ -503,23 +503,35 @@ function renderEatSurvey(existing) {
       <p class="text-xs text-neutral-500">Điền 1 lần duy nhất — tự lưu trên trình duyệt của bạn.</p>
 
       <div>
-        <label class="block text-xs font-semibold text-black mb-2">Bạn không ăn được món gì?</label>
-        <div class="flex flex-wrap gap-1.5">
-          <label class="cursor-pointer">
-            <input type="checkbox" id="chkEatAnything" ${eatAnything ? "checked" : ""} class="hidden peer" />
-            <span class="inline-block px-3.5 py-1.5 rounded-full text-xs font-semibold border border-neutral-200 text-neutral-700 peer-checked:bg-black peer-checked:text-white peer-checked:border-black transition">
-              Ăn gì cũng được
-            </span>
-          </label>
-          ${EXCLUDE_OPTIONS.map(
-            (opt) => `
-            <label class="cursor-pointer">
-              <input type="checkbox" name="exclude" value="${opt.id}" ${!eatAnything && excluded.includes(opt.id) ? "checked" : ""} class="exclude-chk hidden peer" />
-              <span class="inline-block px-3.5 py-1.5 rounded-full text-xs font-semibold border border-neutral-200 text-neutral-700 peer-checked:bg-black peer-checked:text-white peer-checked:border-black transition">
-                ${opt.label}
-              </span>
-            </label>`
-          ).join("")}
+        <label class="block text-xs font-semibold text-black mb-1.5">Bạn không ăn được món gì?</label>
+        <div class="relative">
+          <button type="button" id="excludeDropdownBtn" class="w-full bg-neutral-100 hover:bg-neutral-200/70 rounded-xl px-3.5 py-2.5 text-xs font-medium text-black flex items-center justify-between transition">
+            <span id="excludeSummaryText" class="truncate text-left">Ăn gì cũng được</span>
+            <svg id="excludeChevron" class="w-4 h-4 text-neutral-500 shrink-0 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
+          <!-- Dropdown Checklist kéo cuộn -->
+          <div id="excludeDropdownPanel" class="hidden mt-1.5 border border-neutral-200 rounded-2xl bg-white shadow-lg overflow-hidden">
+            <div class="p-2 border-b border-neutral-100">
+              <input id="excludeSearchInput" type="text" placeholder="Tìm nhanh (vd: hành, mắm tôm, chó...)" class="w-full bg-neutral-100 rounded-lg px-2.5 py-1.5 text-xs outline-none focus:bg-white focus:ring-1 focus:ring-neutral-300" />
+            </div>
+            <div id="excludeOptionsList" class="max-h-52 overflow-y-auto divide-y divide-neutral-100 custom-scroll">
+              <label class="flex items-center justify-between px-3.5 py-2.5 hover:bg-neutral-50 cursor-pointer bg-neutral-50/70">
+                <span class="text-xs font-semibold text-black">Ăn gì cũng được</span>
+                <input type="checkbox" id="chkEatAnything" ${eatAnything ? "checked" : ""} class="w-4 h-4 accent-black rounded cursor-pointer" />
+              </label>
+              ${EXCLUDE_OPTIONS.map(
+                (opt) => `
+                <label data-opt-label="${esc(normalizeVi(opt.label))}" class="exclude-row flex items-center justify-between px-3.5 py-2.5 hover:bg-neutral-50 cursor-pointer">
+                  <span class="text-xs text-neutral-800">${esc(opt.label)}</span>
+                  <input type="checkbox" name="exclude" value="${opt.id}" ${!eatAnything && excluded.includes(opt.id) ? "checked" : ""} class="exclude-chk w-4 h-4 accent-black rounded cursor-pointer" />
+                </label>`
+              ).join("")}
+            </div>
+          </div>
+
+          <!-- Selected Tags Preview -->
+          <div id="excludeSelectedChips" class="flex flex-wrap gap-1.5 mt-2"></div>
         </div>
       </div>
 
@@ -558,16 +570,54 @@ function renderEatSurvey(existing) {
   `;
 
   const chkAnything = document.getElementById("chkEatAnything");
-  const excludeChks = document.querySelectorAll(".exclude-chk");
+  const excludeChks = [...document.querySelectorAll(".exclude-chk")];
+  const ddBtn = document.getElementById("excludeDropdownBtn");
+  const ddPanel = document.getElementById("excludeDropdownPanel");
+  const ddChevron = document.getElementById("excludeChevron");
+  const ddSearch = document.getElementById("excludeSearchInput");
+  const summaryEl = document.getElementById("excludeSummaryText");
+  const chipsEl = document.getElementById("excludeSelectedChips");
+
+  function refreshExcludeUI() {
+    const selectedIds = excludeChks.filter((c) => c.checked).map((c) => c.value);
+    if (chkAnything.checked || selectedIds.length === 0) {
+      summaryEl.textContent = "Ăn gì cũng được";
+      chipsEl.innerHTML = `<span class="text-[11px] bg-black text-white px-2.5 py-0.5 rounded-full font-medium">Ăn gì cũng được</span>`;
+    } else {
+      summaryEl.textContent = `Đã chọn ${selectedIds.length} món không ăn`;
+      chipsEl.innerHTML = selectedIds
+        .map((id) => {
+          const opt = EXCLUDE_OPTIONS.find((o) => o.id === id);
+          return `<span class="text-[11px] bg-neutral-100 border border-neutral-200 text-neutral-800 px-2.5 py-0.5 rounded-full font-medium">${esc(opt ? opt.label : id)}</span>`;
+        })
+        .join("");
+    }
+  }
+
+  ddBtn.addEventListener("click", () => {
+    const isHidden = ddPanel.classList.toggle("hidden");
+    ddChevron.style.transform = isHidden ? "" : "rotate(180deg)";
+  });
+
+  ddSearch.addEventListener("input", (e) => {
+    const q = normalizeVi(e.target.value.trim());
+    document.querySelectorAll(".exclude-row").forEach((row) => {
+      row.classList.toggle("hidden", Boolean(q && !row.dataset.optLabel.includes(q)));
+    });
+  });
+
   chkAnything.addEventListener("change", () => {
     if (chkAnything.checked) excludeChks.forEach((c) => (c.checked = false));
+    refreshExcludeUI();
   });
   excludeChks.forEach((c) =>
     c.addEventListener("change", () => {
       if (c.checked) chkAnything.checked = false;
-      else if (![...excludeChks].some((x) => x.checked)) chkAnything.checked = true;
+      else if (!excludeChks.some((x) => x.checked)) chkAnything.checked = true;
+      refreshExcludeUI();
     })
   );
+  refreshExcludeUI();
 
   document.getElementById("eatSurveyForm").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -638,7 +688,7 @@ function renderEatMatcher(profile) {
 
   const profileSummary = profile.eatAnything
     ? "Ăn gì cũng được"
-    : `Không ăn: ${profile.excluded.join(", ")}`;
+    : `Kiêng ${profile.excluded.length} món`;
 
   document.getElementById("eatModalBody").innerHTML = `
     <div class="space-y-4">
