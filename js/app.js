@@ -15,6 +15,19 @@ const state = {
 };
 
 const SURVEY_KEY = "vivu_hd_food_survey_v1";
+const VOTES_KEY = "vivu_hd_review_votes_v1";
+
+function getMyVotes() {
+  try {
+    return JSON.parse(localStorage.getItem(VOTES_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function saveMyVotes(map) {
+  localStorage.setItem(VOTES_KEY, JSON.stringify(map));
+}
 
 // ==================== MINIMAL SVG ICONS ====================
 const ICONS = {
@@ -361,9 +374,20 @@ function openPlaceDetail(placeId) {
       <div class="divide-y divide-neutral-100">
         ${
           reviews.length
-            ? reviews
-                .map(
-                  (r) => `
+            ? (() => {
+                const myVotes = getMyVotes();
+                return reviews
+                  .map((r) => {
+                    const myVote = myVotes[r.id] || "";
+                    const up = Number(r.upvotes || 0);
+                    const down = Number(r.downvotes || 0);
+                    const upCls = myVote === "up"
+                      ? "bg-black text-white border-black"
+                      : "bg-neutral-100 text-neutral-600 border-transparent hover:bg-neutral-200 hover:text-black";
+                    const downCls = myVote === "down"
+                      ? "bg-black text-white border-black"
+                      : "bg-neutral-100 text-neutral-600 border-transparent hover:bg-neutral-200 hover:text-black";
+                    return `
                 <div class="py-3 flex gap-2.5">
                   <div class="w-7 h-7 rounded-full bg-neutral-100 border border-neutral-200 text-neutral-700 font-bold text-[11px] flex items-center justify-center shrink-0 uppercase">
                     ${esc((r.author_name || "A").slice(0, 1))}
@@ -374,10 +398,21 @@ function openPlaceDetail(placeId) {
                       <span class="text-neutral-500 font-medium">★ ${r.rating}</span>
                     </div>
                     <p class="text-xs text-neutral-700 mt-1 leading-relaxed">${esc(r.comment)}</p>
+                    <div class="flex items-center gap-1.5 mt-2">
+                      <button type="button" data-vote-id="${esc(r.id)}" data-vote-dir="up" class="btn-vote-review inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-semibold transition ${upCls}">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+                        <span>${up}</span>
+                      </button>
+                      <button type="button" data-vote-id="${esc(r.id)}" data-vote-dir="down" class="btn-vote-review inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-semibold transition ${downCls}">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                        <span>${down}</span>
+                      </button>
+                    </div>
                   </div>
-                </div>`
-                )
-                .join("")
+                </div>`;
+                  })
+                  .join("");
+              })()
             : `<p class="text-xs text-neutral-400 text-center py-4">Chưa có đánh giá nào.</p>`
         }
       </div>
@@ -437,6 +472,49 @@ function openPlaceDetail(placeId) {
         openPlaceDetail(p.id);
       } catch (e) {
         showToast(e.message);
+      }
+    })
+  );
+
+  document.querySelectorAll(".btn-vote-review").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      const revId = btn.dataset.voteId;
+      const dir = btn.dataset.voteDir; // "up" | "down"
+      const rev = (p.reviews || []).find((x) => x.id === revId);
+      if (!rev) return;
+
+      const votes = getMyVotes();
+      const prev = votes[revId] || "";
+      let upDelta = 0;
+      let downDelta = 0;
+
+      if (prev === dir) {
+        // Bấm lại nút đang chọn -> hủy vote
+        delete votes[revId];
+        if (dir === "up") upDelta = -1;
+        else downDelta = -1;
+      } else {
+        votes[revId] = dir;
+        if (dir === "up") {
+          upDelta = 1;
+          if (prev === "down") downDelta = -1;
+        } else {
+          downDelta = 1;
+          if (prev === "up") upDelta = -1;
+        }
+      }
+
+      const curUp = Number(rev.upvotes || 0);
+      const curDown = Number(rev.downvotes || 0);
+      rev.upvotes = Math.max(0, curUp + upDelta);
+      rev.downvotes = Math.max(0, curDown + downDelta);
+      saveMyVotes(votes);
+      openPlaceDetail(p.id);
+
+      try {
+        await api.voteReview(revId, upDelta, downDelta, curUp, curDown);
+      } catch (err) {
+        showToast(err.message);
       }
     })
   );
