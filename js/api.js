@@ -88,6 +88,22 @@ export const api = {
     return { ok: true, review: created };
   },
 
+  async voteReview(reviewId, upDelta, downDelta, currentUp = 0, currentDown = 0) {
+    if (!useSupabase) {
+      return localRequest(`/api/reviews/${encodeURIComponent(reviewId)}/vote`, {
+        method: "POST",
+        body: JSON.stringify({ up_delta: upDelta, down_delta: downDelta }),
+      });
+    }
+    const nextUp = Math.max(0, Number(currentUp || 0) + Number(upDelta || 0));
+    const nextDown = Math.max(0, Number(currentDown || 0) + Number(downDelta || 0));
+    await sbFetch(`reviews?id=eq.${encodeURIComponent(reviewId)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ upvotes: nextUp, downvotes: nextDown }),
+    });
+    return { ok: true, upvotes: nextUp, downvotes: nextDown };
+  },
+
   async createReport(payload) {
     if (!useSupabase) {
       return localRequest("/api/reports", { method: "POST", body: JSON.stringify(payload) });
