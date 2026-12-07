@@ -1,4 +1,4 @@
-const CACHE_NAME = "vivu-haiduong-v10";
+const CACHE_NAME = "vivu-haiduong-v11";
 const STATIC_ASSETS = ["./", "./css/style.css", "./js/app.js", "./js/api.js", "./js/config.js", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
