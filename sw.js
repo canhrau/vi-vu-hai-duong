@@ -1,5 +1,5 @@
-const CACHE_NAME = "vivu-haiduong-v12";
-const STATIC_ASSETS = ["./", "./css/style.css", "./js/app.js", "./js/api.js", "./js/config.js", "./manifest.json"];
+const CACHE_NAME = "vivu-haiduong-v13";
+const STATIC_ASSETS = ["./", "./logo.jpg", "./css/style.css", "./js/app.js", "./js/api.js", "./js/config.js", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
