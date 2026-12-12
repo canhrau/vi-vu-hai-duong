@@ -2,9 +2,13 @@ import { api } from "./api.js";
 import { AREAS, EXCLUDE_OPTIONS } from "./config.js";
 
 // ==================== STATE ====================
+const PAGE_SIZE = 12;
+
 const state = {
   places: [],
   filtered: [],
+  visibleCount: PAGE_SIZE,
+  isAppending: false,
   category: "all",
   area: "all",
   search: "",
@@ -177,10 +181,93 @@ function applyFilters() {
   }
 
   state.filtered = list;
-  renderList();
+  state.visibleCount = PAGE_SIZE;
+  renderList(true);
 }
 
-function renderList() {
+function buildPlaceCardHtml(p) {
+  const meta = getCatMeta(p);
+  const distStr = p._distKm != null ? ` · ${formatDist(p._distKm)}` : "";
+  const ratingStr = p.review_count ? ` · ★ ${p.avg_rating} (${p.review_count})` : "";
+  const menuPreview = (p.menu_items || [])
+    .slice(0, 3)
+    .map((m) => `<span class="text-[11px] bg-neutral-100 text-neutral-700 px-2.5 py-0.5 rounded-full">${esc(m.dish_name)}</span>`)
+    .join("");
+
+  return `
+    <article data-place-id="${esc(p.id)}" class="place-card px-4 py-4 hover:bg-neutral-50/80 cursor-pointer transition flex gap-3.5 items-start">
+      <div class="w-10 h-10 rounded-full bg-neutral-100 text-black flex items-center justify-center shrink-0 border border-neutral-200/70">
+        ${meta.svg}
+      </div>
+
+      <div class="min-w-0 flex-1 space-y-1.5">
+        <div class="flex items-start justify-between gap-2">
+          <h3 class="font-semibold text-[15px] text-black leading-snug">${esc(p.name)}</h3>
+          <span class="text-[11px] text-neutral-400 shrink-0 mt-0.5">${esc(p.sub_category || meta.label)}</span>
+        </div>
+
+        <!-- Bấm thẳng vào địa chỉ để mở Google Maps -->
+        <a
+          href="${esc(p.google_maps_url)}"
+          target="_blank"
+          rel="noopener"
+          class="gmaps-link inline-flex items-center gap-1 text-xs text-neutral-600 hover:text-black hover:underline underline-offset-2 transition max-w-full"
+          title="Mở trên Google Maps"
+        >
+          <span class="truncate">${esc(p.address)}</span>
+          <span class="shrink-0 text-neutral-400">↗</span>
+        </a>
+
+        <p class="text-[11px] text-neutral-400 font-medium">${esc(p.area)}${distStr}${ratingStr} · ${esc(p.opening_hours || "Đang cập nhật")}</p>
+
+        ${p.status === "warning" ? `<p class="text-[11px] text-neutral-700 bg-neutral-100 inline-block px-2.5 py-0.5 rounded-full font-medium">Cộng đồng báo có thể đã đóng cửa</p>` : ""}
+
+        ${menuPreview ? `<div class="pt-1 flex flex-wrap gap-1.5">${menuPreview}</div>` : ""}
+
+        <div class="pt-1.5 flex items-center gap-4 text-xs text-neutral-500 font-medium">
+          <a href="${esc(p.google_maps_url)}" target="_blank" rel="noopener" class="gmaps-link hover:text-black transition">Google Maps ↗</a>
+          ${p.phone ? `<a href="tel:${esc(p.phone)}" class="gmaps-link hover:text-black transition">Gọi ${esc(p.phone)}</a>` : ""}
+          <span class="hover:text-black transition">Xem chi tiết & Đánh giá</span>
+        </div>
+      </div>
+    </article>`;
+}
+
+function bindCardEvents(rootEl) {
+  rootEl.querySelectorAll(".gmaps-link").forEach((a) => {
+    a.addEventListener("click", (e) => e.stopPropagation());
+  });
+  rootEl.querySelectorAll(".place-card").forEach((el) => {
+    el.addEventListener("click", () => openPlaceDetail(el.dataset.placeId));
+  });
+}
+
+function updateScrollSentinel() {
+  const sentinel = document.getElementById("scrollSentinel");
+  if (!sentinel) return;
+  if (!state.filtered.length) {
+    sentinel.innerHTML = "";
+    return;
+  }
+  if (state.visibleCount < state.filtered.length) {
+    sentinel.innerHTML = `
+      <div class="inline-flex items-center gap-2 text-neutral-400">
+        <span class="w-4 h-4 rounded-full border-2 border-neutral-300 border-t-black animate-spin"></span>
+        <span>Đang tải thêm (${Math.min(state.visibleCount, state.filtered.length)}/${state.filtered.length})...</span>
+      </div>`;
+  } else {
+    sentinel.innerHTML = `
+      <div class="flex flex-col items-center gap-1.5 text-neutral-400">
+        <span>Đã hiển thị hết ${state.filtered.length} địa điểm</span>
+        ${state.filtered.length > PAGE_SIZE ? `<button type="button" id="btnBackToTop" class="text-black font-semibold hover:underline">Lên đầu trang ↑</button>` : ""}
+      </div>`;
+    document.getElementById("btnBackToTop")?.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+}
+
+function renderList(reset = true) {
   const container = document.getElementById("placesList");
   const countEl = document.getElementById("resultCount");
   countEl.textContent = `${state.filtered.length} địa điểm`;
@@ -206,66 +293,51 @@ function renderList() {
     document.getElementById("btnEmptyContribute")?.addEventListener("click", () => {
       openContributeModal(rawQ);
     });
+    updateScrollSentinel();
     return;
   }
 
-  container.innerHTML = state.filtered
-    .map((p) => {
-      const meta = getCatMeta(p);
-      const distStr = p._distKm != null ? ` · ${formatDist(p._distKm)}` : "";
-      const ratingStr = p.review_count ? ` · ★ ${p.avg_rating} (${p.review_count})` : "";
-      const menuPreview = (p.menu_items || [])
-        .slice(0, 3)
-        .map((m) => `<span class="text-[11px] bg-neutral-100 text-neutral-700 px-2.5 py-0.5 rounded-full">${esc(m.dish_name)}</span>`)
-        .join("");
+  if (reset) {
+    const firstBatch = state.filtered.slice(0, state.visibleCount);
+    container.innerHTML = firstBatch.map(buildPlaceCardHtml).join("");
+    bindCardEvents(container);
+  }
+  updateScrollSentinel();
+}
 
-      return `
-        <article data-place-id="${esc(p.id)}" class="place-card px-4 py-4 hover:bg-neutral-50/80 cursor-pointer transition flex gap-3.5 items-start">
-          <div class="w-10 h-10 rounded-full bg-neutral-100 text-black flex items-center justify-center shrink-0 border border-neutral-200/70">
-            ${meta.svg}
-          </div>
+function appendNextBatch() {
+  if (state.isAppending || state.visibleCount >= state.filtered.length) return;
+  state.isAppending = true;
 
-          <div class="min-w-0 flex-1 space-y-1.5">
-            <div class="flex items-start justify-between gap-2">
-              <h3 class="font-semibold text-[15px] text-black leading-snug">${esc(p.name)}</h3>
-              <span class="text-[11px] text-neutral-400 shrink-0 mt-0.5">${esc(p.sub_category || meta.label)}</span>
-            </div>
+  setTimeout(() => {
+    const container = document.getElementById("placesList");
+    const nextSlice = state.filtered.slice(state.visibleCount, state.visibleCount + PAGE_SIZE);
+    if (nextSlice.length) {
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = nextSlice.map(buildPlaceCardHtml).join("");
+      bindCardEvents(wrapper);
+      while (wrapper.firstElementChild) {
+        container.appendChild(wrapper.firstElementChild);
+      }
+      state.visibleCount += nextSlice.length;
+    }
+    state.isAppending = false;
+    updateScrollSentinel();
+  }, 150);
+}
 
-            <!-- Bấm thẳng vào địa chỉ để mở Google Maps -->
-            <a
-              href="${esc(p.google_maps_url)}"
-              target="_blank"
-              rel="noopener"
-              class="gmaps-link inline-flex items-center gap-1 text-xs text-neutral-600 hover:text-black hover:underline underline-offset-2 transition max-w-full"
-              title="Mở trên Google Maps"
-            >
-              <span class="truncate">${esc(p.address)}</span>
-              <span class="shrink-0 text-neutral-400">↗</span>
-            </a>
-
-            <p class="text-[11px] text-neutral-400 font-medium">${esc(p.area)}${distStr}${ratingStr} · ${esc(p.opening_hours || "Đang cập nhật")}</p>
-
-            ${p.status === "warning" ? `<p class="text-[11px] text-neutral-700 bg-neutral-100 inline-block px-2.5 py-0.5 rounded-full font-medium">Cộng đồng báo có thể đã đóng cửa</p>` : ""}
-
-            ${menuPreview ? `<div class="pt-1 flex flex-wrap gap-1.5">${menuPreview}</div>` : ""}
-
-            <div class="pt-1.5 flex items-center gap-4 text-xs text-neutral-500 font-medium">
-              <a href="${esc(p.google_maps_url)}" target="_blank" rel="noopener" class="gmaps-link hover:text-black transition">Google Maps ↗</a>
-              ${p.phone ? `<a href="tel:${esc(p.phone)}" class="gmaps-link hover:text-black transition">Gọi ${esc(p.phone)}</a>` : ""}
-              <span class="hover:text-black transition">Xem chi tiết & Đánh giá</span>
-            </div>
-          </div>
-        </article>`;
-    })
-    .join("");
-
-  container.querySelectorAll(".gmaps-link").forEach((a) => {
-    a.addEventListener("click", (e) => e.stopPropagation());
-  });
-
-  container.querySelectorAll(".place-card").forEach((el) => {
-    el.addEventListener("click", () => openPlaceDetail(el.dataset.placeId));
-  });
+function initInfiniteScroll() {
+  const sentinel = document.getElementById("scrollSentinel");
+  if (!sentinel || typeof IntersectionObserver === "undefined") return;
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        appendNextBatch();
+      }
+    },
+    { rootMargin: "260px 0px" }
+  );
+  observer.observe(sentinel);
 }
 
 // ==================== PLACE DETAIL MODAL ====================
@@ -951,4 +1023,5 @@ if ("serviceWorker" in navigator) {
 }
 
 bindGlobalEvents();
+initInfiniteScroll();
 loadPlaces();
