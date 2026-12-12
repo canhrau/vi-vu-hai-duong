@@ -922,7 +922,7 @@ function bindGlobalEvents() {
         phone: document.getElementById("ctPhone").value,
       });
       closeModal("contributeModal");
-      showToast(`Đã thêm "${res.place.name}" vào Vi Vu Hải Dương`);
+      showToast(`Đã thêm "${res.place.name}" vào Siêu Độc Hiêu`);
       await loadPlaces();
     } catch (err) {
       showToast(err.message);
