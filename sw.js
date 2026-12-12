@@ -1,4 +1,4 @@
-const CACHE_NAME = "sieu-doc-hieu-v14";
+const CACHE_NAME = "sieu-doc-hieu-v15";
 const STATIC_ASSETS = ["./", "./logo.jpg", "./css/style.css", "./js/app.js", "./js/api.js", "./js/config.js", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
