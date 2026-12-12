@@ -176,7 +176,7 @@ export const api = {
         phone: (payload.phone || "").trim(),
         opening_hours: "Đang cập nhật",
         status: "open",
-        description: "Được cộng đồng Vi Vu Hải Dương đóng góp.",
+        description: "Được cộng đồng Siêu Độc Hiêu đóng góp.",
         source: "community",
       }),
     });
