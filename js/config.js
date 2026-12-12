@@ -1,5 +1,5 @@
 export const APP_CONFIG = {
-  APP_NAME: "Vi Vu Hải Dương",
+  APP_NAME: "Siêu Độc Hiêu",
   SUPABASE_URL: "https://ctybzhptjxzghnpbcfbh.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_sNHR2rOYDKVP8bXaIBv8Vg_vbJhU7ko",
 };
